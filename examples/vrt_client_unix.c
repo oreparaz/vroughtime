@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/random.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -76,8 +77,13 @@ int main(int argc, char **argv) {
   prepare_servaddr(&servaddr);
 
   /* prepare query */
-  uint8_t nonce[VRT_NONCE_SIZE] = "preferably a random byte buffer";
-  CHECK(vrt_make_query(nonce, 64, query, sizeof query));
+  uint8_t nonce[VRT_NONCE_SIZE];
+  if (getentropy(nonce, sizeof nonce) != 0) {
+    perror("getentropy");
+    close(sockfd);
+    return EXIT_FAILURE;
+  }
+  CHECK(vrt_make_query(nonce, sizeof nonce, query, sizeof query));
 
   /* send query */
   int n = sendto(sockfd, (const char *)query, sizeof query, 0,
@@ -94,7 +100,7 @@ int main(int argc, char **argv) {
   uint64_t out_midpoint;
   uint32_t out_radii;
 
-  CHECK(vrt_parse_response(nonce, 64, recv_buffer,
+  CHECK(vrt_parse_response(nonce, sizeof nonce, recv_buffer,
                             n,
                             //public_key_google, &out_midpoint,
                             public_key_cloudflare, &out_midpoint,
