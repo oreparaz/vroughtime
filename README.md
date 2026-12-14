@@ -49,19 +49,20 @@ First prepare the query packet like:
 vrt_ret_t ret;
 
 fill_random(nonce, sizeof nonce); // you need to provide this
-ret = vrt_make_query(nonce, 64, query, sizeof query)
+ret = vrt_make_query(nonce, sizeof nonce, query, sizeof query);
 fail_on(ret != VRT_SUCCESS);
 ```
 
-Then send `query` using UDP to the roughtime server of your choice,
-and store the answer in `recv_buffer`. Parse the response
-as:
+Then send `query` using UDP to the roughtime server of your choice.
+Receive at most `sizeof recv_buffer` bytes, check for a receive error,
+and retain the actual number of bytes received as `reply_len`.
+Pass that byte count to the parser; do not pass the buffer capacity or
+multiply it by the element size. Parse the response as:
 
 ```
 uint64_t out_midpoint;
 uint32_t out_radii;
-ret = vrt_parse_response(nonce, recv_buffer,
-                         sizeof recv_buffer * sizeof recv_buffer[0],
+ret = vrt_parse_response(nonce, sizeof nonce, recv_buffer, reply_len,
                          public_key, &out_midpoint, &out_radii);
 fail_on(ret != VRT_SUCCESS);
 ```
